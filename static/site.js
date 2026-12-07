@@ -53,3 +53,17 @@
     b.remove();
   }));
 }
+{
+  // Ảnh bìa: tự chuyển banner mỗi 5 giây, chấm tròn theo ảnh đang xem
+  for (const box of document.querySelectorAll('.cov.photo')) {
+    const track = box.querySelector('.slides');
+    const dots = [...box.querySelectorAll('.dots i')];
+    if (!track || dots.length < 2) continue;
+    const n = dots.length;
+    const cur = () => Math.round(track.scrollLeft / track.clientWidth);
+    track.addEventListener('scroll', () => dots.forEach((d, i) => d.classList.toggle('on', i === cur())), { passive: true });
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setInterval(() => { if (!document.hidden) track.scrollTo({ left: ((cur() + 1) % n) * track.clientWidth, behavior: 'smooth' }); }, 5000);
+    }
+  }
+}

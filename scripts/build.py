@@ -207,7 +207,17 @@ SHORTCUTS = [
 SC_ICON = {'du-hoc-han-quoc/': 'i-pin', 'du-hoc-dai-loan/': 'i-pin', 'tim-truong/': 'i-search', 'tuyen-sinh/': 'i-cal',
            'du-hoc-han-quoc/cam-nang-du-hoc-han-quoc/': 'i-book', 'du-hoc-dai-loan/kinh-nghiem-du-hoc/': 'i-book',
            'hoc-bong-chi-phi/': 'i-coin', 'ho-so-visa/': 'i-doc', 'gioi-thieu/': 'i-info', 'lien-he/': 'i-phone'}
-LOGO = '<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="20" fill="#1b66d1"/><path d="M9 24c5-9 14-13 22-12-5 2-9 6-11 12" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><circle cx="29" cy="12" r="3.2" fill="#f7b928"/><path d="M10 29h20" stroke="#ff6b6b" stroke-width="2.6" stroke-linecap="round"/></svg>'
+def mark(frm, size=256):
+    return f'<img src="{asset(frm, "assets/img/mark-256.png")}" alt="Du Học Hải Dương" width="{size}" height="{size}" loading="lazy">'
+
+
+BANNERS = {'korea': 'banner-han-quoc', 'taiwan': 'banner-dai-loan'}
+
+
+def banner_img(frm, key, alt, eager=False):
+    b = BANNERS[key]
+    return (f'<picture><source type="image/webp" srcset="{asset(frm, f"assets/img/{b}-800.webp")} 800w, {asset(frm, f"assets/img/{b}-1280.webp")} 1280w" sizes="(max-width:700px) 100vw, 680px">'
+            f'<img src="{asset(frm, f"assets/img/{b}.jpg")}" alt="{esc(alt)}" width="1200" height="602"{"" if eager else " loading=lazy"}></picture>')
 SYMBOLS = """<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11 12 4l9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></symbol>
 <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
@@ -272,7 +282,7 @@ def layout(path, title, desc, body, *, crumbs=None, ld=None, image='', kind='web
         return path.startswith(p)
     tabs = ''.join(f'<a href="{href(path, p)}" title="{n}"{" aria-current=page" if active(p) else ""}><svg><use href="#{ic}"/></svg><span>{n}</span></a>' for p, n, ic in NAV)
     shortcuts = ''.join(f'<a href="{href(path, p)}"{" aria-current=page" if path == p else ""}><i class="av sm {c}"><svg><use href="#{SC_ICON[p]}"/></svg></i>{n}</a>' for p, n, c in SHORTCUTS)
-    og_img = img_url(image) or SITE + '/og.png'
+    og_img = img_url(image) or SITE + '/assets/img/banner-dai-loan.jpg'
     return f"""<!DOCTYPE html>
 <html lang="vi">
 <head>
@@ -292,6 +302,8 @@ def layout(path, title, desc, body, *, crumbs=None, ld=None, image='', kind='web
 <meta property="og:image" content="{esc(og_img)}">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#ffffff">
+<link rel="icon" type="image/png" sizes="48x48" href="{asset(path, 'assets/img/favicon-48.png')}">
+<link rel="apple-touch-icon" href="{asset(path, 'apple-touch-icon.png')}">
 <link rel="stylesheet" href="{asset(path, 'assets/site.css')}">
 {''.join(jsonld(x) for x in lds)}
 </head>
@@ -300,7 +312,7 @@ def layout(path, title, desc, body, *, crumbs=None, ld=None, image='', kind='web
 <a class="skip" href="#main">Bỏ qua menu</a>
 <header class="top">
  <div class="bar">
-  <a class="brand" href="{href(path, '')}" aria-label="Du Học Hải Dương - Trang chủ">{LOGO}<b>Du Học Hải Dương</b></a>
+  <a class="brand" href="{href(path, '')}" aria-label="Du Học Hải Dương - Trang chủ"><img class="logo" src="{asset(path, 'assets/img/logo.webp')}" alt="Du Học Hải Dương - Định Hướng Tương Lai" width="149" height="44"><img class="logo-sm" src="{asset(path, 'assets/img/mark-256.png')}" alt="" width="40" height="40"></a>
   <form class="hsearch" action="{href(path, 'tim-truong/')}" method="get" role="search"><svg aria-hidden="true"><use href="#i-search"/></svg><input name="q" type="search" placeholder="Tìm trường Hàn Quốc, Đài Loan" aria-label="Tìm trường"></form>
   <nav class="tabs-top" aria-label="Menu chính">{tabs}</nav>
   <div class="acts"><a class="btn sm" href="{SIGNUP}" rel="noopener">Đăng ký tư vấn</a><a class="round" href="tel:{PHONE_TEL}" aria-label="Gọi {PHONE}"><svg><use href="#i-phone"/></svg></a><a class="round" href="{ZALO}" rel="noopener" aria-label="Nhắn Zalo"><svg><use href="#i-chat"/></svg></a></div>
@@ -465,12 +477,15 @@ def school_card(frm, s):
             f'<span><b>{esc(s["name"])}</b><small>{esc(sub)}</small></span><em aria-hidden="true">›</em></a>')
 
 
-def cover(title, sub, tone, buttons, stats='', tabs='', avatar=None):
-    av = avatar or LOGO
-    return (f'<section class="profile"><div class="cov {tone}"><svg class="covart" viewBox="0 0 600 200" aria-hidden="true" preserveAspectRatio="xMidYMid slice">'
-            f'<circle cx="520" cy="40" r="90" fill="#fff" opacity=".10"/><circle cx="80" cy="190" r="120" fill="#fff" opacity=".08"/>'
-            f'<path d="M60 150C200 40 380 30 540 70" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="2.5" stroke-dasharray="3 9"/>'
-            f'<g transform="translate(470 58) rotate(-12)" fill="#fff" opacity=".9"><path d="M-22 0 L18 -4 L26 0 L18 4 Z M-2 -2 L-12 -18 L-6 -18 L8 -2 Z M-2 2 L-12 18 L-6 18 L8 2 Z"/></g></svg></div>'
+def cover(frm, title, sub, tone, buttons, stats='', tabs='', avatar=None, banners=()):
+    av = avatar or mark(frm)
+    if banners:
+        slides = ''.join(f'<div class="slide">{banner_img(frm, k, alt, eager=(i == 0))}</div>' for i, (k, alt) in enumerate(banners))
+        dots = '' if len(banners) < 2 else '<div class="dots">' + ''.join(f'<i{" class=on" if i == 0 else ""}></i>' for i in range(len(banners))) + '</div>'
+        top = f'<div class="cov photo"><div class="slides">{slides}</div>{dots}</div>'
+    else:
+        top = f'<div class="cov {tone}"></div>'
+    return (f'<section class="profile{" hasphoto" if banners else ""}">{top}'
             f'<div class="pinfo"><div class="pav">{av}</div><div class="ptext"><h1>{esc(title)}</h1><p>{sub}</p>{stats}</div><div class="pbtn">{buttons}</div></div>'
             f'{f"<nav class=ptabs>{tabs}</nav>" if tabs else ""}</section>')
 
@@ -705,10 +720,10 @@ def market_hub(path, market, title, lede, points, guides, guide_hub, school_hub)
         cat_posts += [p for p in posts_in.get(d, []) if p not in cat_posts]
     cat_posts.sort(key=lambda r: r['date'], reverse=True)
     pts = ''.join(f'<li><b>{esc(a)}</b><span>{esc(b)}</span></li>' for a, b in points)
-    body = cover('Du học ' + MARKET[market], esc(lede), 'kr' if market == 'korea' else 'tw',
+    body = cover(path, 'Du học ' + MARKET[market], esc(lede), 'kr' if market == 'korea' else 'tw',
                  f'<a class="btn" href="{SIGNUP}" rel="noopener">Kiểm tra hồ sơ</a><a class="btn gray" href="{href(path, school_hub)}">Xem {len(lst)} trường</a>',
                  stats=f'<p class="pstats"><b>{len(lst)}</b> trường · <b>{len(guides)}</b> bài cẩm nang</p>',
-                 avatar=f'<i class="av xl {"kr" if market == "korea" else "tw"}"><svg><use href="#i-pin"/></svg></i>') + f'''
+                 banners=[(market, 'Du học ' + MARKET[market] + ' cùng Du Học Hải Dương')]) + f'''
 <section><h2 class="sec">Các hệ phổ biến</h2><ul class="points">{pts}</ul></section>
 <section><div class="sechead"><h2>Trường tiêu biểu</h2><a href="{href(path, school_hub)}">Xem tất cả</a></div><div class="schools">{''.join(school_card(path, s) for s in top[:6])}</div></section>
 <section><div class="sechead"><h2>Cẩm nang mới</h2><a href="{href(path, guide_hub)}">Xem tất cả</a></div><div class="grid">{''.join(card(path, g, 'Cẩm nang') for g in guides[:5])}</div></section>
@@ -785,7 +800,25 @@ topic_hub('ho-so-len-chuyen-nganh/', 'Hồ sơ lên chuyên ngành', 'Chuẩn b�
           ['chuyên ngành', 'lên đại học', 'từ học tiếng', 'từ trung tâm', 'topik', 'tocfl'], [('ho-so-len-chuyen-nganh/', 'Hồ sơ lên chuyên ngành')])
 
 # ---------------- giới thiệu, liên hệ ----------------
-proofs = [p['title'] for p in by_type.get('dhhd_proof', []) if p['title'] and len(p['title']) < 70 and not p['title'].lower().startswith('visa')]
+proof_items = [p for p in by_type.get('dhhd_proof', []) if p['title']]
+LEGAL_RX = re.compile(r'giấy chứng nhận|phòng cháy', re.I)
+legal = [p for p in proof_items if LEGAL_RX.search(p['title'])]
+stories = [p for p in proof_items if 'HÀNH TRÌNH' in p['title'].upper() and len(plain(p['body'])) > 300]
+activities = [p for p in proof_items if p not in legal and p not in stories and len(p['title']) < 70
+              and not re.search(r'visa|góc học viên|98%', p['title'], re.I) and not re.match(r'^\d+$', p['title'])]
+
+
+def story_card(p):
+    m = re.match(r'(.+?)\s+(HÀNH TRÌNH.*)$', p['title'])
+    who, head = (m.group(1), m.group(2).capitalize()) if m else ('Học viên', p['title'])
+    return f'<blockquote class="story"><p>{esc(clip(p["body"], 260))}</p><footer><b>{esc(who)}</b> · {esc(head)}</footer></blockquote>'
+
+
+def act_card(p):
+    pic = f'<img src="{esc(img_url(p["image"]))}" alt="{esc(p["title"])}" loading="lazy">' if p['image'] and not PREVIEW else f'<svg><use href="#i-check"/></svg>'
+    return f'<li class="actrow"><i class="ath">{pic}</i><span><b>{esc(p["title"])}</b><small>{esc(clip(p["body"], 140))}</small></span></li>' 
+
+
 VALUES = [('Tầm nhìn', 'Trở thành đơn vị tư vấn đáng tin cậy', 'Xây dựng hệ thống tư vấn du học Hàn Quốc và Đài Loan chuyên nghiệp, giúp học sinh lựa chọn con đường phù hợp và bền vững.'),
           ('Sứ mệnh', 'Vươn tầm thế hệ trẻ Việt', 'Tạo điều kiện để học sinh tiếp cận giáo dục quốc tế, nâng cao ngoại ngữ, kỹ năng và cơ hội nghề nghiệp sau tốt nghiệp.'),
           ('Giá trị cốt lõi', 'Trung thực, trách nhiệm, đồng hành', 'Không tư vấn quá khả năng hồ sơ, không hứa hẹn tuyệt đối và luôn công khai những điều học sinh cần chuẩn bị.')]
@@ -797,7 +830,9 @@ values_html = '<div class="vals">' + ''.join(f'<div><small>{a}</small><b>{b}</b>
 gt = f'''<section class="head"><div><h1>Giới thiệu Du Học Hải Dương</h1><p class="lede">Không chỉ làm hồ sơ, chúng tôi cùng học viên xây dựng cả hành trình du học Hàn Quốc và Đài Loan: rõ điều kiện, rõ chi phí và rõ việc cần làm.</p></div></section>
 <section class="band tight"><div class="wrap">{values_html}</div></section>
 <section class="band tight soft"><div class="wrap"><h2 class="sec">Quy trình 6 bước</h2>{steps_html}</div></section>
-{f'<section class="band tight"><div class="wrap"><h2 class="sec">Pháp lý và hoạt động</h2><ul class="checks">{"".join(f"<li>{esc(p)}</li>" for p in proofs)}</ul></div></section>' if proofs else ''}
+<section><h2 class="sec">Pháp lý</h2><ul class="checks">{"".join(f"<li>{esc(p['title'])}</li>" for p in legal)}</ul></section>
+{f'<section><h2 class="sec">Hoạt động của trung tâm</h2><ul class="acts-list">{"".join(act_card(p) for p in activities)}</ul></section>' if activities else ''}
+{f'<section><h2 class="sec">Học viên chia sẻ</h2>{"".join(story_card(p) for p in stories)}</section>' if stories else ''}
 {cta_band('gioi-thieu/')}'''
 write('gioi-thieu/', layout('gioi-thieu/', 'Giới thiệu Du Học Hải Dương', 'Du Học Hải Dương tư vấn du học Hàn Quốc và Đài Loan tại Hải Phòng: tầm nhìn, sứ mệnh, giá trị cốt lõi và quy trình 6 bước.', gt,
                             crumbs=[('gioi-thieu/', 'Giới thiệu')], ld=[ORG]), priority='0.6')
@@ -839,7 +874,7 @@ open_rows = ''.join(
     f'<li><a href="{href("", b["path"])}"><b>{esc(b["bulletin"]["school_name"] or b["title"])}</b><span>{esc(b["bulletin"]["program"])} · kỳ {esc(b["bulletin"]["intake"])}</span><em class="tag {bul_status(b)[1]}">{bul_status(b)[0]}</em></a></li>'
     for b in bulletins[:5])
 latest = sorted(kr_guides + tw_guides, key=lambda r: r['date'], reverse=True)[:6]
-POST_AV = f'<i class="pav-sm">{LOGO}</i>'
+POST_AV = f'<i class="pav-sm">{mark("")}</i>'
 
 
 def feed_post(frm, r, label, text):
@@ -867,9 +902,10 @@ ptabs = (f'<a href="{href("", "gioi-thieu/")}">Giới thiệu</a><a href="{href(
 feed_items = sorted(kr_guides + tw_guides, key=lambda r: r['date'], reverse=True)[:6]
 feed = ''.join(feed_post('', g, 'Cẩm nang Hàn Quốc' if g['type'] == 'dhhd_kr_guide' else 'Kinh nghiệm Đài Loan', clip(item_desc(g), 170)) for g in feed_items[:3])
 feed2 = ''.join(feed_post('', g, 'Cẩm nang Hàn Quốc' if g['type'] == 'dhhd_kr_guide' else 'Kinh nghiệm Đài Loan', clip(item_desc(g), 170)) for g in feed_items[3:])
-home = cover('Du Học Hải Dương', 'Tư vấn du học Hàn Quốc & Đài Loan · Định Hướng Tương Lai',
+home = cover('', 'Du Học Hải Dương', 'Tư vấn du học Hàn Quốc & Đài Loan · Định Hướng Tương Lai',
              'brand', f'<a class="btn" href="{SIGNUP}" rel="noopener">Đăng ký tư vấn</a><a class="btn gray" href="{ZALO}" rel="noopener"><svg><use href="#i-chat"/></svg>Nhắn Zalo</a><a class="btn gray" href="tel:{PHONE_TEL}"><svg><use href="#i-phone"/></svg>Gọi</a>',
-             stats=f'<p class="pstats"><b>8+</b> năm kinh nghiệm · <b>3.000+</b> lượt tư vấn · <b>{len(schools)}</b> trường</p>') + f'''
+             stats=f'<p class="pstats"><b>8+</b> năm kinh nghiệm · <b>3.000+</b> lượt tư vấn · <b>{len(schools)}</b> trường</p>',
+             banners=[('taiwan', 'Du học Đài Loan cùng Du Học Hải Dương'), ('korea', 'Du học Hàn Quốc cùng Du Học Hải Dương')]) + f'''
 <section class="intro"><h2>Giới thiệu</h2><p class="lead">Tư vấn theo năng lực thật, tài chính thật và mục tiêu thật. Theo sát hồ sơ từ chọn trường, học tiếng, phỏng vấn, xin visa đến khi nhập học.</p><ul class="irows">{intro_html}</ul><a class="btn gray wide" href="{href('', 'gioi-thieu/')}">Xem thêm về chúng tôi</a></section>
 <section class="pick"><h2>Bạn muốn đi đâu?</h2><div class="two-mk">
 <a class="mkc kr" href="{href('', 'du-hoc-han-quoc/')}"><b>Du học Hàn Quốc</b><span>D-4 học tiếng · D-2 đại học · Thạc sĩ</span><small>{sum(1 for x in schools if x['school']['market'] == 'korea')} trường</small></a>
@@ -889,8 +925,11 @@ if PREVIEW:
           f'<p><a class="btn" href="{href("chua-co/", "")}">Về trang chủ</a></p></div></section>', noindex=True))
 
 # ---------------- tệp phụ ----------------
-if not PREVIEW and PUBLIC.exists():  # ảnh và tệp tĩnh khác
-    shutil.copytree(PUBLIC, OUT, dirs_exist_ok=True)
+if PUBLIC.exists():  # ảnh và tệp tĩnh khác (bản xem thử chỉ lấy logo, banner)
+    if PREVIEW:
+        shutil.copytree(PUBLIC / 'assets', OUT / 'assets', dirs_exist_ok=True)
+    else:
+        shutil.copytree(PUBLIC, OUT, dirs_exist_ok=True)
 (OUT / 'assets').mkdir(parents=True, exist_ok=True)
 for f in ('site.css', 'site.js'):
     shutil.copy(ROOT / 'static' / f, OUT / 'assets' / f)

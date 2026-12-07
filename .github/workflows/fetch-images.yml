@@ -27,4 +27,5 @@ jobs:
           git add public content/image-fetch-report.txt
           if git diff --cached --quiet; then echo "Không có ảnh mới"; exit 0; fi
           git commit -m "Tải ảnh từ web WordPress cũ"
+          git pull --rebase origin main
           git push

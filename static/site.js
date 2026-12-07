@@ -1,0 +1,55 @@
+{
+  // Bộ lọc trường: gõ tên hoặc chọn quốc gia
+  const q = document.getElementById('q');
+  const list = document.getElementById('list');
+  if (q && list) {
+    const items = [...list.children];
+    const count = document.getElementById('count');
+    const none = document.getElementById('none');
+    const tabs = [...document.querySelectorAll('.tabs button')];
+    let market = '';
+    const fold = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd');
+    const keys = items.map((el) => fold(el.dataset.q || el.textContent));
+    const run = () => {
+      const words = fold(q.value.trim()).split(/\s+/).filter(Boolean);
+      let n = 0;
+      items.forEach((el, i) => {
+        const ok = (!market || el.dataset.m === market) && words.every((w) => keys[i].includes(w));
+        el.hidden = !ok;
+        if (ok) n++;
+      });
+      count.textContent = n + ' trường';
+      none.hidden = n > 0;
+    };
+    q.addEventListener('input', run);
+    try { const v = new URLSearchParams(location.search).get('q'); if (v) { q.value = v; run(); } } catch (e) {}
+    tabs.forEach((b) => b.addEventListener('click', () => {
+      market = b.dataset.f;
+      tabs.forEach((t) => t.setAttribute('aria-pressed', String(t === b)));
+      run();
+    }));
+  }
+  // Bảng xếp dọc trên điện thoại: gắn nhãn cột cho từng ô
+  for (const t of document.querySelectorAll('table.stack')) {
+    const heads = [...t.querySelectorAll('thead th')].map((th) => th.textContent);
+    for (const tr of t.querySelectorAll('tbody tr')) [...tr.cells].forEach((td, i) => { td.dataset.l = heads[i] || ''; });
+  }
+  // Đóng menu khi bấm ra ngoài
+  const menu = document.querySelector('.menu');
+  if (menu) document.addEventListener('click', (e) => { if (menu.open && !menu.contains(e.target)) menu.open = false; });
+}
+{
+  // Thư viện: chuyển Hàn Quốc / Đài Loan và nút xem thêm
+  const tabs = [...document.querySelectorAll('.seg button')];
+  const show = (id) => {
+    tabs.forEach((t) => t.setAttribute('aria-selected', String(t.dataset.p === id)));
+    document.querySelectorAll('.panel').forEach((p) => { p.hidden = p.id !== 'p-' + id; });
+  };
+  tabs.forEach((t) => t.addEventListener('click', () => { show(t.dataset.p); try { history.replaceState(null, '', '#' + t.dataset.p); } catch (e) {} }));
+  if (tabs.length && (location.hash === '#dai-loan' || location.hash === '#han-quoc')) show(location.hash.slice(1));
+  document.querySelectorAll('[data-more]').forEach((el) => { el.hidden = true; });
+  document.querySelectorAll('.showmore').forEach((b) => b.addEventListener('click', () => {
+    b.closest('.panel').querySelectorAll('[data-more]').forEach((el) => { el.hidden = false; });
+    b.remove();
+  }));
+}

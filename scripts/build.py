@@ -470,11 +470,24 @@ def card(frm, r, label=''):
             f'<div class="itext"><small>{esc(meta)}</small><h3>{esc(r["title"])}</h3><p>{esc(clip(item_desc(r), 120))}</p></div></a></article>')
 
 
+# Tên thành phố tiếng Anh / chữ Hán -> tiếng Việt, để gõ "Đài Bắc", "Seoul"... đều tìm ra
+CITY_ALIAS = {'Taipei': 'đài bắc', '臺北': 'đài bắc', '台北': 'đài bắc', 'New Taipei': 'tân bắc', '新北': 'tân bắc',
+              'Taichung': 'đài trung', '臺中': 'đài trung', '台中': 'đài trung', 'Tainan': 'đài nam', '臺南': 'đài nam', '台南': 'đài nam',
+              'Kaohsiung': 'cao hùng', '高雄': 'cao hùng', 'Taoyuan': 'đào viên', '桃園': 'đào viên', 'Hsinchu': 'tân trúc', '新竹': 'tân trúc',
+              'Changhua': 'chương hóa', '彰化': 'chương hóa', 'Chiayi': 'gia nghĩa', '嘉義': 'gia nghĩa', 'Yunlin': 'vân lâm', '雲林': 'vân lâm',
+              'Pingtung': 'bình đông', '屏東': 'bình đông', 'Hualien': 'hoa liên', '花蓮': 'hoa liên', 'Yilan': 'nghi lan', '宜蘭': 'nghi lan',
+              'Keelung': 'cơ long', '基隆': 'cơ long', 'Miaoli': 'miêu lật', '苗栗': 'miêu lật', 'Taitung': 'đài đông', '臺東': 'đài đông',
+              'Seoul': 'seoul xơ un', '서울': 'seoul', 'Busan': 'busan', '부산': 'busan', 'Daegu': 'daegu', '대구': 'daegu',
+              'Incheon': 'incheon', '인천': 'incheon', 'Gwangju': 'gwangju', '광주': 'gwangju', 'Daejeon': 'daejeon', '대전': 'daejeon',
+              'Ulsan': 'ulsan', 'Gyeonggi': 'gyeonggi', 'Suwon': 'suwon', 'Jeonju': 'jeonju', 'Cheongju': 'cheongju'}
+
+
 def school_card(frm, s):
     sc = s['school']
     progs = ', '.join(PROGRAMS.get(p, '') for p in sc['programs'] if PROGRAMS.get(p))
     sub = ' · '.join(x for x in [MARKET.get(sc['market'], ''), sc['city'], progs] if x)
-    q = (s["name"] + " " + ("" if s["mixed"] else sc["english_name"]) + " " + sc["local_name"] + " " + sc["city"]).lower()
+    q = (s["name"] + " " + ("" if s["mixed"] else sc["english_name"]) + " " + sc["local_name"] + " " + sc["city"])
+    q = (q + " " + " ".join(v for k, v in CITY_ALIAS.items() if k.lower() in q.lower())).lower()
     return (f'<a class="sch" href="{href(frm, s["path"])}" data-m="{sc["market"]}" data-q="{esc(q)}">'
             f'<i class="av {"kr" if sc["market"] == "korea" else "tw"}"><svg><use href="#i-school"/></svg></i>'
             f'<span><b>{esc(s["name"])}</b><small>{esc(sub)}</small></span><em aria-hidden="true">›</em></a>')

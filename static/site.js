@@ -9,12 +9,17 @@
     const tabs = [...document.querySelectorAll('.tabs button')];
     let market = '';
     const fold = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd');
-    const keys = items.map((el) => fold(el.dataset.q || el.textContent));
+    const raw = items.map((el) => (el.dataset.q || el.textContent).toLowerCase());
+    const keys = raw.map(fold);
     const run = () => {
-      const words = fold(q.value.trim()).split(/\s+/).filter(Boolean);
+      const v = q.value.trim().toLowerCase();
+      // gõ có dấu thì so khớp có dấu ("Đài Bắc" không ra "Bách"), gõ không dấu thì so không dấu
+      const exact = fold(v) !== v;
+      const words = (exact ? v : fold(v)).split(/\s+/).filter(Boolean);
       let n = 0;
       items.forEach((el, i) => {
-        const ok = (!market || el.dataset.m === market) && words.every((w) => keys[i].includes(w));
+        const hay = exact ? raw[i] : keys[i];
+        const ok = (!market || el.dataset.m === market) && words.every((w) => hay.includes(w));
         el.hidden = !ok;
         if (ok) n++;
       });

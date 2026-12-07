@@ -35,6 +35,9 @@ PROGRAMS = {'taiwan_language': 'Hệ ngôn ngữ', 'taiwan_1_4': 'Hệ 1+4', 'ta
 
 shutil.rmtree(OUT, ignore_errors=True)
 data = json.loads((ROOT / 'content' / 'data.json').read_text(encoding='utf-8'))
+import hashlib
+# Số phiên bản cho CSS/JS: đổi nội dung là đổi link, điện thoại không dùng bản cũ đã lưu
+VER = hashlib.md5(b''.join((ROOT / 'static' / f).read_bytes() for f in ('site.css', 'site.js'))).hexdigest()[:8]
 ATT = data['attachments']
 CATS = data['categories']
 ITEMS = data['items']
@@ -304,7 +307,7 @@ def layout(path, title, desc, body, *, crumbs=None, ld=None, image='', kind='web
 <meta name="theme-color" content="#ffffff">
 <link rel="icon" type="image/png" sizes="48x48" href="{asset(path, 'assets/img/favicon-48.png')}">
 <link rel="apple-touch-icon" href="{asset(path, 'apple-touch-icon.png')}">
-<link rel="stylesheet" href="{asset(path, 'assets/site.css')}">
+<link rel="stylesheet" href="{asset(path, 'assets/site.css')}?v={VER}">
 {''.join(jsonld(x) for x in lds)}
 </head>
 <body>
@@ -330,7 +333,7 @@ def layout(path, title, desc, body, *, crumbs=None, ld=None, image='', kind='web
 </main>
 {right_rail(path)}
 </div>
-<script src="{asset(path, 'assets/site.js')}" defer></script>
+<script src="{asset(path, 'assets/site.js')}?v={VER}" defer></script>
 </body>
 </html>"""
 

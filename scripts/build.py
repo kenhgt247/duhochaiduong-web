@@ -906,7 +906,10 @@ if not PREVIEW:
     (OUT / 'robots.txt').write_text(f'User-agent: *\nAllow: /\nDisallow: /wp-admin/\n\nSitemap: {SITE}/sitemap.xml\n', encoding='utf-8')
     # các sitemap cũ của WordPress trỏ về sitemap mới
     lines = [f'/{quote(o, safe="/-_.~")} /{quote(n, safe="/-_.~")} 301' for o, n in redirects]
-    lines += ['/wp-sitemap.xml /sitemap.xml 301', '/sitemap_index.xml /sitemap.xml 301', '/*-sitemap.xml /sitemap.xml 301',
+    old_maps = ['wp-sitemap', 'sitemap_index', 'post-sitemap', 'page-sitemap', 'blocks-sitemap', 'dhhd_bulletin-sitemap', 'dhhd_kr_guide-sitemap',
+                'dhhd_tw_guide-sitemap', 'dhhd_news-sitemap', 'dhhd_school-sitemap', 'category-sitemap', 'post_tag-sitemap',
+                'dhhd_country-sitemap', 'dhhd_topic-sitemap', 'author-sitemap']
+    lines += [f'/{m}.xml /sitemap.xml 301' for m in old_maps] + [
               '/feed/ /thu-vien/ 301', '/category/* /thu-vien/ 301', '/tag/* /thu-vien/ 301']
     (OUT / '_redirects').write_text('\n'.join(lines) + '\n', encoding='utf-8')
     (OUT / '_headers').write_text('/assets/*\n  Cache-Control: public, max-age=31536000, immutable\n/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n', encoding='utf-8')

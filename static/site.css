@@ -245,3 +245,47 @@ table.stack{border-collapse:collapse;width:100%;font-size:14.5px}
 .ath svg{width:20px;height:20px}.ath img{width:100%;height:100%;object-fit:cover;border-radius:0}
 .actrow span{display:flex;flex-direction:column}.actrow small{color:var(--mute);font-size:14px}
 [hidden]{display:none!important}
+/* ===== Bố cục cột giữa kiểu bảng tin (mỗi mục là một thẻ riêng) ===== */
+.center>section.head,.center>section:has(>.grid),.center>section:has(>.panel),.center>section:has(>.schools),.center>section:has(#list),.center>section:has(>div>.grid),.center>section:has(>div>.schools){background:transparent;box-shadow:none;padding:0}
+.center>section.head{text-align:center;padding:18px 8px 4px}
+.head h1{font-size:clamp(26px,3vw,34px);font-weight:600;letter-spacing:-.01em}
+.head .lede{max-width:56ch;margin:0 auto 6px}
+.center>section:has(>.grid)>.sechead,.center>section:has(>.schools)>.sechead,.center>section:has(>.grid)>.sec,.center>section:has(>.schools)>.sec{padding:4px 4px 0}
+/* tab gạch chân như mạng xã hội */
+.tabs,.seg{display:flex;justify-content:center;gap:4px;background:none;padding:0;margin:14px 0 0;border-bottom:1px solid var(--line);border-radius:0}
+.tabs button,.seg button{flex:none;height:auto;min-height:44px;padding:0 16px;border-radius:0;background:none;color:var(--mute);font-weight:600;border-bottom:3px solid transparent;margin-bottom:-1px;box-shadow:none}
+.tabs button[aria-pressed=true],.seg button[aria-selected=true]{background:none;color:var(--blue);border-bottom-color:var(--blue);box-shadow:none}
+.finder{justify-content:center}.finder .search{flex-basis:100%;max-width:520px;align-items:stretch;text-align:left}
+.count{text-align:center}
+/* thẻ bài viết */
+.grid{display:flex;flex-direction:column;gap:12px}
+.item+.item{border-top:0}
+.item a{display:block;margin:0;padding:16px 20px 0;background:var(--card);border-radius:10px;box-shadow:var(--sh);color:var(--ink);grid-template-columns:none}
+.item a:hover{background:var(--card);box-shadow:0 2px 10px light-dark(rgb(0 0 0/.1),rgb(0 0 0/.5))}
+.imeta{display:flex;align-items:center;gap:8px;font-size:14px;margin-bottom:6px}
+.imeta .pav-sm{width:28px;height:28px}.imeta b{font-weight:600}.imeta span{color:var(--mute)}
+.ibody.haspic{display:grid;grid-template-columns:minmax(0,1fr) 168px;gap:18px;align-items:start}
+.ipic img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px;display:block}
+.itext h3{font-size:clamp(18px,2vw,21px);font-weight:600;line-height:1.3;margin:0 0 4px}
+.item a:hover h3{color:var(--blue)}
+.itext p:not(.tags){margin:8px 0 0;color:var(--ink);font-size:15.5px;-webkit-line-clamp:3;display:-webkit-box;-webkit-box-orient:vertical;overflow:hidden}
+.tags{display:flex;flex-wrap:wrap;gap:4px 14px;margin:0;font-size:14px;color:var(--mute)}
+.tags .k{color:var(--green)}.tags .kr{color:var(--kr)}.tags .tw{color:var(--tw)}.tags .p{color:var(--blue)}
+.ifoot{display:flex;justify-content:space-between;gap:12px;margin-top:12px;padding:10px 0 12px;border-top:1px solid var(--line);color:var(--mute);font-size:14px}
+.ifoot span:last-child{color:var(--blue);font-weight:600}
+@media (max-width:560px){.ibody.haspic{grid-template-columns:minmax(0,1fr) 96px;gap:12px}.itext p:not(.tags){-webkit-line-clamp:2}.item a{padding:14px 14px 0}}
+@media (max-width:700px){.grid,.schools{gap:8px}.item a,.sch{border-radius:0}}
+/* thẻ trường */
+.schools{display:flex;flex-direction:column;gap:12px}
+.sch+.sch{border-top:0}
+.sch{display:block;margin:0;padding:16px 20px;background:var(--card);border-radius:10px;box-shadow:var(--sh)}
+.sch:hover{background:var(--card);box-shadow:0 2px 10px light-dark(rgb(0 0 0/.1),rgb(0 0 0/.5))}
+.shead{display:flex;align-items:center;gap:12px}
+.shead span{flex:1;display:flex;flex-direction:column;line-height:1.3}.shead b{font-size:17px;font-weight:600}.shead small{color:var(--mute);font-size:13.5px}
+.sch:hover .shead b{color:var(--blue)}
+.sch .tags{margin:10px 0 0 56px}
+.sintro{margin:6px 0 0 56px;color:var(--ink);font-size:15px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+@media (max-width:480px){.sch .tags,.sintro{margin-left:0}.sch{padding:14px}}
+.itext .tags,.sch .tags{display:flex!important;-webkit-line-clamp:unset;overflow:visible}
+.sch .tags{margin-top:6px}
+.sch .tags span{flex:none;display:inline}

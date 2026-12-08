@@ -196,7 +196,7 @@ ORG = {
 
 NAV = [
     ('', 'Trang chủ', 'i-home'),
-    ('tim-truong/', 'Tìm kiếm', 'i-search'),
+    ('tim-kiem/', 'Tìm kiếm', 'i-search'),
     ('tuyen-sinh/', 'Lịch tuyển sinh', 'i-cal'),
     ('thu-vien/', 'Cẩm nang', 'i-book'),
 ]
@@ -278,6 +278,8 @@ def layout(path, title, desc, body, *, crumbs=None, ld=None, image='', kind='web
     def active(p):
         if p == '':
             return path == ''
+        if p == 'tim-kiem/':
+            return path.startswith(('tim-kiem', 'tim-truong', 'truong-hoc'))
         if p == 'tim-truong/':
             return path.startswith('tim-truong') or path.startswith('truong-hoc') or 'truong' in path
         if p == 'thu-vien/':
@@ -316,7 +318,7 @@ def layout(path, title, desc, body, *, crumbs=None, ld=None, image='', kind='web
 <header class="top">
  <div class="bar">
   <a class="brand" href="{href(path, '')}" aria-label="Du Học Hải Dương - Trang chủ"><img class="logo" src="{asset(path, 'assets/img/logo.webp')}" alt="Du Học Hải Dương - Định Hướng Tương Lai" width="149" height="44"><img class="logo-sm" src="{asset(path, 'assets/img/mark-256.png')}" alt="" width="40" height="40"></a>
-  <form class="hsearch" action="{href(path, 'tim-truong/')}" method="get" role="search"><svg aria-hidden="true"><use href="#i-search"/></svg><input name="q" type="search" placeholder="Tìm trường Hàn Quốc, Đài Loan" aria-label="Tìm trường"></form>
+  <form class="hsearch" action="{href(path, 'tim-kiem/')}" method="get" role="search"><svg aria-hidden="true"><use href="#i-search"/></svg><input name="q" type="search" placeholder="Tìm trường, bài cẩm nang…" aria-label="Tìm trường và bài viết"></form>
   <nav class="tabs-top" aria-label="Menu chính">{tabs}</nav>
   <div class="acts"><a class="btn sm" href="{SIGNUP}" rel="noopener">Đăng ký tư vấn</a><a class="round" href="tel:{PHONE_TEL}" aria-label="Gọi {PHONE}"><svg><use href="#i-phone"/></svg></a><a class="round" href="{ZALO}" rel="noopener" aria-label="Nhắn Zalo"><svg><use href="#i-chat"/></svg></a></div>
  </div>
@@ -995,6 +997,34 @@ if PREVIEW:
     write('chua-co/', layout('chua-co/', 'Trang có trong bản chính thức', 'Bản xem thử',
           '<section class="head"><div><h1>Trang này có trong bản chính thức</h1><p class="lede">Bản xem thử chỉ gồm một số trang tiêu biểu. Bản chính thức có đủ hơn 500 trang: 273 trường, 158 bài viết, 46 cẩm nang, tin tức và tuyển sinh, giữ nguyên đường link cũ.</p>'
           f'<p><a class="btn" href="{href("chua-co/", "")}">Về trang chủ</a></p></div></section>', noindex=True))
+
+# ---------------- tìm kiếm chung: trường + cẩm nang + bài viết ----------------
+def _idx(r, kind, market, desc, extra=''):
+    return {'t': r.get('name') or r['title'], 'u': '/' + quote(r['path'], safe='/-_.~'), 'k': kind, 'm': market,
+            'd': clip(desc, 130), 'x': extra}
+
+
+search_index = []
+for s in schools:
+    sc = s['school']
+    keys = (sc['english_name'] if not s['mixed'] else '') + ' ' + sc['local_name'] + ' ' + sc['city']
+    keys += ' ' + ' '.join(v for k, v in CITY_ALIAS.items() if k.lower() in keys.lower())
+    search_index.append(_idx(s, 'truong', sc['market'], sc['intro'] or '', keys))
+for r in kr_reads:
+    search_index.append(_idx(r, 'bai', 'korea', item_desc(r)))
+for r in tw_reads:
+    search_index.append(_idx(r, 'bai', 'taiwan', item_desc(r)))
+(OUT / 'assets').mkdir(parents=True, exist_ok=True)
+(OUT / 'assets' / 'search.json').write_text(json.dumps(search_index, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+
+sk = f'''<section class="head"><div><h1>Tìm kiếm</h1><p class="lede">Tìm trường và bài cẩm nang du học Hàn Quốc, Đài Loan. Gõ có dấu hay không dấu đều được.</p>
+<div class="finder"><label class="search"><span>Từ khóa</span><input type="search" id="sq" placeholder="Ví dụ: visa D-4, học bổng, Đài Trung, Kyungpook" autocomplete="off" autofocus></label></div>
+<div class="tabs" role="group" aria-label="Loại kết quả"><button type="button" data-k="" aria-pressed="true">Tất cả</button><button type="button" data-k="truong" aria-pressed="false">Trường học</button><button type="button" data-k="bai" aria-pressed="false">Cẩm nang</button></div>
+<p class="count" id="scount" aria-live="polite">Gõ từ khóa để tìm trong {len(schools)} trường và {len(kr_reads) + len(tw_reads)} bài viết.</p></div></section>
+<section id="sres" data-src="{asset('tim-kiem/', 'assets/search.json')}"><div class="schools" id="sr-truong"></div><div class="grid" id="sr-bai"></div></section>
+<section class="hint"><h2 class="sec">Gợi ý tìm nhanh</h2><p class="chips">{"".join(f'<a href="?q={quote(w)}">{esc(w)}</a>' for w in ['Visa D-4', 'Học bổng', 'Hệ 1+4', 'Chi phí', 'TOPIK', 'Làm thêm', 'Đài Bắc', 'Seoul'])}</p></section>'''
+write('tim-kiem/', layout('tim-kiem/', 'Tìm kiếm trường và cẩm nang du học', 'Tìm trường đại học, cao đẳng và bài cẩm nang du học Hàn Quốc, Đài Loan tại Du Học Hải Dương.', sk,
+                          crumbs=[('tim-kiem/', 'Tìm kiếm')], noindex=True), sitemap=False)
 
 # ---------------- tệp phụ ----------------
 if PUBLIC.exists():  # ảnh và tệp tĩnh khác (bản xem thử chỉ lấy logo, banner)

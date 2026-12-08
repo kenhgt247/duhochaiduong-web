@@ -44,7 +44,8 @@ ITEMS = data['items']
 
 # Bài viết đăng từ phần mềm duhochaiduong.com (mục "Bài viết web"): content/posts/*.json
 # - path trùng bài cũ: ghi đè (sửa bài cũ) · path mới: thêm bài · status "hidden": gỡ khỏi web
-KIND_TYPE = {'kr_guide': 'dhhd_kr_guide', 'tw_guide': 'dhhd_tw_guide', 'news': 'dhhd_news', 'post': 'post'}
+KIND_TYPE = {'kr_guide': 'dhhd_kr_guide', 'tw_guide': 'dhhd_tw_guide', 'news': 'dhhd_news', 'post': 'post',
+             'admission': 'dhhd_admission', 'school': 'dhhd_school'}
 HIDDEN_POSTS = []
 for _f in sorted((ROOT / 'content' / 'posts').glob('*.json')) if (ROOT / 'content' / 'posts').exists() else []:
     try:
@@ -65,6 +66,17 @@ for _f in sorted((ROOT / 'content' / 'posts').glob('*.json')) if (ROOT / 'conten
                     'tags': [], 'topics': [], 'seo_title': '', 'seo_desc': '', 'image': '', 'excerpt': ''}
     if not _old:
         ITEMS.append(_rec)
+    _rec['edited'] = True
+    if _rec['type'] == 'dhhd_school':  # trang trường: thêm mới hoặc sửa nội dung
+        _sc = _rec.setdefault('school', {'market': '', 'vi_name': '', 'local_name': '', 'english_name': '', 'city': '', 'region': '',
+                                         'school_type': '', 'website': '', 'intro': '', 'programs': [], 'admissions_open': False,
+                                         'featured': False, 'logo': '', 'banner': ''})
+        if _p.get('title'):
+            _sc['vi_name'] = _p['title']
+        if _p.get('market') in ('korea', 'taiwan'):
+            _sc['market'] = _p['market']
+        if _p.get('image'):
+            _sc['banner'] = _p['image']
     _rec.update({k: v for k, v in {
         'title': _p.get('title'), 'body': _p.get('html'), 'excerpt': _p.get('excerpt'), 'image': _p.get('image'),
         'seo_title': _p.get('seoTitle'), 'seo_desc': _p.get('seoDesc'), 'date': _p.get('date'), 'modified': _p.get('modified'),
@@ -409,7 +421,7 @@ pages = {p['path']: p for p in by_type.get('page', [])}
 # Trường Hàn Quốc nhưng nội dung lại là của một trường Đài Loan (lỗi đồng bộ trên web cũ)
 for s in schools:
     sc = s['school']
-    s['mixed'] = sc['market'] == 'korea' and ('Study in Taiwan' in s['body'] or 'Đài Loan' in s['body'])
+    s['mixed'] = not s.get('edited') and sc['market'] == 'korea' and ('Study in Taiwan' in s['body'] or 'Đài Loan' in s['body'])
     s['name'] = sc['vi_name'] or s['title']
     _dup = re.match(r'^(.{8,}?)\s*\1$', s['name'])  # tên bị lặp đôi trong dữ liệu cũ
     if _dup:
@@ -601,7 +613,7 @@ for s in schools:
     if sc['website'] and not s['mixed']:
         facts_html += f'<div><dt>Website</dt><dd><a href="{esc(sc["website"])}" rel="noopener" target="_blank">{esc(re.sub(r"^https?://(www\.)?", "", sc["website"]).rstrip("/"))}</a></dd></div>'
     intro_html = ''.join(f'<p>{esc(p)}</p>' for p in re.split(r'\n+', sc['intro']) if p.strip())
-    merged = SCHOOL_POST.get(path)
+    merged = None if s.get('edited') else SCHOOL_POST.get(path)
     detail = clean_body(merged['body']) if merged else (intro_html if s['mixed'] else (clean_body(s['body']) or intro_html))
     if s['mixed'] and not merged:
         detail += '<p class="note">Thông tin chi tiết về hệ đào tạo, học phí và kỳ tuyển sinh của trường đang được cập nhật. Liên hệ để nhận thông tin mới nhất.</p>'
@@ -620,7 +632,7 @@ for s in schools:
 <div>
  <p class="kicker">Trường {esc(MARKET.get(sc["market"], ""))}</p>
  <h1>{esc(s["name"])}</h1>{banner}
- <div class="prose">{detail}</div>
+ <div class="prose"><!--noi-dung-->{detail}<!--/noi-dung--></div>
  {f'<h2 class="sec">Thông báo tuyển sinh</h2><ul class="links">{bul_html}</ul>' if bul_html else ''}
 </div>
 <aside class="side">

@@ -318,3 +318,8 @@ table.stack{border-collapse:collapse;width:100%;font-size:14.5px}
 .yt i{position:absolute;left:50%;top:50%;width:68px;height:48px;margin:-24px 0 0 -34px;border-radius:12px;background:#ff0000}
 .yt i::after{content:"";position:absolute;left:27px;top:14px;border-style:solid;border-width:10px 0 10px 17px;border-color:transparent transparent transparent #fff}
 .yt iframe{display:block;width:100%;aspect-ratio:16/9;border:0}
+#sres{background:transparent!important;box-shadow:none!important;padding:0!important;display:flex;flex-direction:column;gap:18px}
+#sres:empty{display:none}
+section.hint .chips{display:flex;flex-wrap:wrap;gap:8px;margin:0}
+section.hint .chips a{padding:8px 14px;border-radius:999px;background:var(--chip);color:var(--ink);font-weight:600;font-size:14.5px}
+#sres .item a{padding-bottom:16px}

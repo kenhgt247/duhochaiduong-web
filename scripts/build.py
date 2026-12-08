@@ -592,7 +592,7 @@ def article_page(r, crumbs, label='', related=()):
     body = f'''<article class="post band tight"><div class="wrap narrow">
 <p class="kicker">{esc(label)}</p><h1>{esc(r["title"])}</h1>
 <p class="meta">Cập nhật {vn_date(r["modified"])}</p>{hero}
-<div class="prose">{body_html or '<p>Nội dung đang được cập nhật.</p>'}</div>
+<div class="prose"><!--noi-dung-->{body_html or '<p>Nội dung đang được cập nhật.</p>'}<!--/noi-dung--></div>
 <aside class="ask"><b>Cần tư vấn trường hợp của bạn?</b><span>Mỗi hồ sơ khác nhau. Gọi <a href="tel:{PHONE_TEL}">{PHONE}</a> hoặc <a href="{SIGNUP}" rel="noopener">để lại số điện thoại</a>, chuyên viên sẽ gọi lại.</span></aside>
 </div></article>
 {f'<section class="band tight soft"><div class="wrap"><h2 class="sec">Bài liên quan</h2><div class="grid">{rel}</div></div></section>' if rel else ''}'''
@@ -720,7 +720,7 @@ for b in bulletins:
             school_link = f'<p><a class="btn ghost" href="{href(b["path"], sp)}">Xem thông tin trường</a></p>'
     body = f'''<section class="band tight"><div class="wrap narrow"><p class="kicker">Thông báo tuyển sinh {st_html}</p><h1>{esc(b["title"])}</h1>
 <dl class="facts wide">{''.join(f'<div><dt>{k}</dt><dd>{esc(v)}</dd></div>' for k, v in facts if v)}</dl>
-<div class="prose">{clean_body(b["body"]) or (f"<p>{esc(bb['note'])}</p>" if bb['note'] else '')}</div>{school_link}
+<div class="prose"><!--noi-dung-->{clean_body(b["body"]) or (f"<p>{esc(bb['note'])}</p>" if bb['note'] else '')}<!--/noi-dung--></div>{school_link}
 <aside class="ask"><b>Muốn nộp hồ sơ kỳ này?</b><span>Gọi <a href="tel:{PHONE_TEL}">{PHONE}</a> hoặc <a href="{SIGNUP}" rel="noopener">đăng ký</a> để được kiểm tra điều kiện trước hạn nộp.</span></aside>
 </div></section>'''
     write(b['path'], layout(b['path'], b['title'].capitalize() if b['title'].isupper() else b['title'],
@@ -1061,6 +1061,13 @@ for r in kr_reads:
 for r in tw_reads:
     search_index.append(_idx(r, 'bai', 'taiwan', item_desc(r)))
 (OUT / 'assets').mkdir(parents=True, exist_ok=True)
+# Danh sách gọn cho phần mềm quản lý (mục "Bài đang có trên web"): không kèm nội dung,
+# để máy chủ miễn phí đọc nhanh thay vì phải mở data.json 5 MB.
+_ADMIN_TYPES = ('post', 'dhhd_kr_guide', 'dhhd_tw_guide', 'dhhd_news', 'dhhd_admission', 'dhhd_school')
+admin_index = [{'path': i['path'], 'type': i['type'], 'title': (i.get('school') or {}).get('vi_name') or i['title'],
+                'modified': i.get('modified', ''), 'market': (i.get('school') or {}).get('market') or i.get('market', '')}
+               for i in ITEMS if i['type'] in _ADMIN_TYPES and not re.search(r'(^|-)thong-tin-|dieu-kien-nganh-hoc-hoc-phi', i['path'])]
+(OUT / 'assets' / 'bai-viet.json').write_text(json.dumps(admin_index, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
 (OUT / 'assets' / 'search.json').write_text(json.dumps(search_index, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
 
 sk = f'''<section class="head"><div><h1>Tìm kiếm</h1><p class="lede">Tìm trường và bài cẩm nang du học Hàn Quốc, Đài Loan. Gõ có dấu hay không dấu đều được.</p>

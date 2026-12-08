@@ -857,12 +857,52 @@ STEPS = [('Phân tích hồ sơ', 'Học lực, ngoại ngữ, tài chính và l
          ('Xin visa', 'Rà soát lần cuối và nộp đúng quy định.'), ('Nhập học', 'Vé máy bay, hành lý, đón sân bay và ký túc xá.')]
 steps_html = '<ol class="steps">' + ''.join(f'<li><b>{a}</b><span>{b}</span></li>' for a, b in STEPS) + '</ol>'
 values_html = '<div class="vals">' + ''.join(f'<div><small>{a}</small><b>{b}</b><p>{c}</p></div>' for a, b, c in VALUES) + '</div>'
-gt = f'''<section class="head"><div><h1>Giới thiệu Du Học Hải Dương</h1><p class="lede">Không chỉ làm hồ sơ, chúng tôi cùng học viên xây dựng cả hành trình du học Hàn Quốc và Đài Loan: rõ điều kiện, rõ chi phí và rõ việc cần làm.</p></div></section>
-<section class="band tight"><div class="wrap">{values_html}</div></section>
-<section class="band tight soft"><div class="wrap"><h2 class="sec">Quy trình 6 bước</h2>{steps_html}</div></section>
-<section><h2 class="sec">Pháp lý</h2><ul class="checks">{"".join(f"<li>{esc(p['title'])}</li>" for p in legal)}</ul></section>
-{f'<section><h2 class="sec">Hoạt động của trung tâm</h2><ul class="acts-list">{"".join(act_card(p) for p in activities)}</ul></section>' if activities else ''}
-{f'<section><h2 class="sec">Học viên chia sẻ</h2>{"".join(story_card(p) for p in stories)}</section>' if stories else ''}
+def photo(rel, alt, cls=''):
+    """Ảnh của web cũ: dùng bản đã lưu trong public/ nếu có, chưa có thì lấy từ web cũ."""
+    if PREVIEW:
+        return ''
+    src = '/' + rel if (PUBLIC / rel).exists() else SITE + '/' + rel
+    return f'<img{f" class={cls}" if cls else ""} src="{esc(src)}" alt="{esc(alt)}" loading="lazy">'
+
+
+UP, PL = 'wp-content/uploads/2026/08/', 'wp-content/plugins/dhhd-company-profile/assets/images/'
+LEGAL_IMG = {'doanh nghiệp': 'legal-business.webp', 'tư vấn du học': 'legal-consult.webp', 'phòng cháy': 'legal-pccc.webp'}
+ACT_IMG = {'Team Building': 'activity-group.webp', 'Hướng dẫn': 'activity-guidance.webp', 'trải nghiệm': 'activity-game.webp',
+           'chia sẻ': 'activity-sharing.webp', 'gia đình': 'activity-family.webp'}
+SPACES = [('Góc học viên', 'DSC00934-scaled.jpg', ['DSC00714-scaled.jpg', 'DSC00780-scaled.jpg', 'DSC00782-scaled.jpg']),
+          ('Đội ngũ làm việc tại văn phòng', 'DSC00724-scaled.jpg', ['DSC00755-scaled.jpg', 'DSC00714-scaled.jpg', 'DSC00679-scaled.jpg']),
+          ('Khu vực sinh hoạt và ký túc xá học viên', 'DSC00890-scaled.jpg', ['DSC00885-scaled.jpg', 'DSC00838-scaled.jpg', 'DSC00815-scaled.jpg'])]
+VISA = [('Hệ 1+4 và vừa học vừa làm', 'visa-cong-khai-da-che-13802-lv3Y9anG.jpg'), ('Visa D-4-1', 'visa-cong-khai-da-che-13800-5aCTqXhU.jpg'),
+        ('Ngôn ngữ, tự túc, thạc sĩ', 'visa-cong-khai-da-che-13536-5dURcw3H.jpg')]
+STORY_IMG = {'Ngọc': 'DSC00970-scaled.jpg', 'Thu Hương': 'DSC01999-scaled.jpg'}
+
+
+def pick(m, title):
+    return next((v for k, v in m.items() if k.lower() in title.lower()), '')
+
+
+legal_html = ''.join(f'<figure class="cert">{photo(PL + pick(LEGAL_IMG, p["title"]), p["title"]) if pick(LEGAL_IMG, p["title"]) else ""}<figcaption>{esc(p["title"])}</figcaption></figure>' for p in legal)
+spaces_html = ''.join(f'<div class="space"><div class="sp-main">{photo(UP + big, t)}</div><div class="sp-thumbs">{"".join(photo(UP + x, t) for x in th)}</div><b>{esc(t)}</b></div>' for t, big, th in SPACES)
+visa_html = ''.join(f'<figure class="visa">{photo(UP + f, "Visa học viên: " + t)}<figcaption>{esc(t)}</figcaption></figure>' for t, f in VISA)
+acts_html = ''.join(f'<figure class="actph">{photo(PL + pick(ACT_IMG, p["title"]), p["title"]) if pick(ACT_IMG, p["title"]) else ""}<figcaption><b>{esc(p["title"])}</b><span>{esc(clip(p["body"], 110))}</span></figcaption></figure>' for p in activities if pick(ACT_IMG, p['title']))
+
+
+def story_full(p):
+    m = re.match(r'(.+?)\s+(HÀNH TRÌNH.*)$', p['title'])
+    who, head = (m.group(1), m.group(2).capitalize()) if m else ('Học viên', p['title'])
+    img = photo(UP + pick(STORY_IMG, who), who) if pick(STORY_IMG, who) else ''
+    return f'<article class="storyc">{f"<div class=st-img>{img}</div>" if img else ""}<div><b>{esc(who)}</b><small>{esc(head)}</small><p>{esc(clip(p["body"], 320))}</p></div></article>'
+
+
+gt = f'''<section class="head"><div><h1>Giới thiệu Du Học Hải Dương</h1><p class="lede">Đồng hành bằng năng lực thật: giấy phép rõ ràng, quy trình minh bạch, hồ sơ học viên thực tế và trách nhiệm từ tư vấn đến nhập học.</p></div></section>
+{f'<section class="gt-hero">{photo(UP + "DSC00724-scaled.jpg", "Đội ngũ Du học Hải Dương tại văn phòng")}</section>' if not PREVIEW else ''}
+<section>{values_html}</section>
+<section><h2 class="sec">Pháp lý và hồ sơ năng lực</h2><div class="certs">{legal_html}</div></section>
+<section><h2 class="sec">Không gian học tập, làm việc và sinh hoạt</h2><div class="spaces">{spaces_html}</div></section>
+<section><h2 class="sec">Góc visa học viên</h2><p class="lede">Visa thật của học viên, đã che thông tin cá nhân.</p><div class="visas">{visa_html}</div></section>
+{f'<section><h2 class="sec">Phản hồi từ học viên</h2>{"".join(story_full(p) for p in stories)}</section>' if stories else ''}
+{f'<section><h2 class="sec">Hoạt động học viên</h2><div class="acts-ph">{acts_html}</div></section>' if acts_html else ''}
+<section><h2 class="sec">Quy trình 6 bước</h2>{steps_html}</section>
 {cta_band('gioi-thieu/')}'''
 write('gioi-thieu/', layout('gioi-thieu/', 'Giới thiệu Du Học Hải Dương', 'Du Học Hải Dương tư vấn du học Hàn Quốc và Đài Loan tại Hải Phòng: tầm nhìn, sứ mệnh, giá trị cốt lõi và quy trình 6 bước.', gt,
                             crumbs=[('gioi-thieu/', 'Giới thiệu')], ld=[ORG]), priority='0.6')
@@ -932,11 +972,13 @@ ptabs = (f'<a href="{href("", "gioi-thieu/")}">Giới thiệu</a><a href="{href(
 feed_items = sorted(kr_guides + tw_guides, key=lambda r: r['date'], reverse=True)[:6]
 feed = ''.join(feed_post('', g, 'Cẩm nang Hàn Quốc' if g['type'] == 'dhhd_kr_guide' else 'Kinh nghiệm Đài Loan', clip(item_desc(g), 170)) for g in feed_items[:3])
 feed2 = ''.join(feed_post('', g, 'Cẩm nang Hàn Quốc' if g['type'] == 'dhhd_kr_guide' else 'Kinh nghiệm Đài Loan', clip(item_desc(g), 170)) for g in feed_items[3:])
+VIDEO = '' if PREVIEW else '<section class="video"><h2 class="sec">Video giới thiệu</h2><a class="yt" href="https://www.youtube.com/watch?v=CSy5PwK8xXE" data-yt="CSy5PwK8xXE" rel="noopener"><img src="https://i.ytimg.com/vi/CSy5PwK8xXE/hqdefault.jpg" alt="Video giới thiệu Du học Hải Dương" loading="lazy"><i aria-hidden="true"></i></a></section>'
 home = cover('', 'Du Học Hải Dương', 'Tư vấn du học Hàn Quốc & Đài Loan · Định Hướng Tương Lai',
              'brand', f'<a class="btn" href="{SIGNUP}" rel="noopener">Đăng ký tư vấn</a><a class="btn gray" href="{ZALO}" rel="noopener"><svg><use href="#i-chat"/></svg>Nhắn Zalo</a><a class="btn gray" href="tel:{PHONE_TEL}"><svg><use href="#i-phone"/></svg>Gọi</a>',
              stats=f'<p class="pstats"><b>8+</b> năm kinh nghiệm · <b>3.000+</b> lượt tư vấn · <b>{len(schools)}</b> trường</p>',
              banners=[('taiwan', 'Du học Đài Loan cùng Du Học Hải Dương'), ('korea', 'Du học Hàn Quốc cùng Du Học Hải Dương')]) + f'''
 <section class="intro"><h2>Giới thiệu</h2><p class="lead">Tư vấn theo năng lực thật, tài chính thật và mục tiêu thật. Theo sát hồ sơ từ chọn trường, học tiếng, phỏng vấn, xin visa đến khi nhập học.</p><ul class="irows">{intro_html}</ul><a class="btn gray wide" href="{href('', 'gioi-thieu/')}">Xem thêm về chúng tôi</a></section>
+{VIDEO}
 <section class="pick"><h2>Bạn muốn đi đâu?</h2><div class="two-mk">
 <a class="mkc kr" href="{href('', 'du-hoc-han-quoc/')}"><b>Du học Hàn Quốc</b><span>D-4 học tiếng · D-2 đại học · Thạc sĩ</span><small>{sum(1 for x in schools if x['school']['market'] == 'korea')} trường</small></a>
 <a class="mkc tw" href="{href('', 'du-hoc-dai-loan/')}"><b>Du học Đài Loan</b><span>Hệ ngôn ngữ · 1+4 · Đại học · Học bổng</span><small>{sum(1 for x in schools if x['school']['market'] == 'taiwan')} trường</small></a></div></section>

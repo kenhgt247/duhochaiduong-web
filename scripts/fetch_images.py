@@ -30,7 +30,12 @@ def urls():
         for k in ('logo', 'banner'):
             if sc.get(k):
                 found.add(sc[k])
-    return sorted(u for u in found if '/wp-content/uploads/' in u)
+    # Ảnh nằm trong plugin "Hồ sơ năng lực" (không thuộc thư viện ảnh nên bản xuất không có)
+    plugin = 'https://duhochaiduong.vn/wp-content/plugins/dhhd-company-profile/assets/images/'
+    for n in ('hero-office', 'hero-team', 'story-director', 'legal-business', 'legal-consult', 'legal-pccc', 'fallback-visa',
+              'fallback-feedback', 'activity-group', 'activity-guidance', 'activity-game', 'activity-sharing', 'activity-family'):
+        found.add(plugin + n + '.webp')
+    return sorted(u for u in found if '/wp-content/uploads/' in u or '/wp-content/plugins/' in u)
 
 
 def fetch(u):

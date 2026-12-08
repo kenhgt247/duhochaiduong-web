@@ -72,3 +72,15 @@
     }
   }
 }
+{
+  // Video YouTube: chỉ tải khi người xem bấm phát (trang nhẹ hơn)
+  document.querySelectorAll('a.yt[data-yt]').forEach((a) => a.addEventListener('click', (e) => {
+    e.preventDefault();
+    const f = document.createElement('iframe');
+    f.src = 'https://www.youtube-nocookie.com/embed/' + encodeURIComponent(a.dataset.yt) + '?autoplay=1&rel=0';
+    f.title = 'Video giới thiệu Du học Hải Dương';
+    f.allow = 'autoplay; encrypted-media; picture-in-picture';
+    f.allowFullscreen = true;
+    a.replaceWith(f);
+  }));
+}

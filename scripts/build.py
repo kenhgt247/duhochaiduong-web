@@ -41,6 +41,35 @@ VER = hashlib.md5(b''.join((ROOT / 'static' / f).read_bytes() for f in ('site.cs
 ATT = data['attachments']
 CATS = data['categories']
 ITEMS = data['items']
+
+# Bài viết đăng từ phần mềm duhochaiduong.com (mục "Bài viết web"): content/posts/*.json
+# - path trùng bài cũ: ghi đè (sửa bài cũ) · path mới: thêm bài · status "hidden": gỡ khỏi web
+KIND_TYPE = {'kr_guide': 'dhhd_kr_guide', 'tw_guide': 'dhhd_tw_guide', 'news': 'dhhd_news', 'post': 'post'}
+HIDDEN_POSTS = []
+for _f in sorted((ROOT / 'content' / 'posts').glob('*.json')) if (ROOT / 'content' / 'posts').exists() else []:
+    try:
+        _p = json.loads(_f.read_text(encoding='utf-8'))
+    except ValueError:
+        print('Bỏ qua tệp bài lỗi:', _f.name)
+        continue
+    _path = str(_p.get('path') or '').strip('/') + '/'
+    if _path == '/' or '..' in _path:
+        continue
+    _old = next((i for i in ITEMS if i['path'] == _path), None)
+    if _p.get('status') == 'hidden':
+        if _old:
+            ITEMS.remove(_old)
+        HIDDEN_POSTS.append(_path)
+        continue
+    _rec = _old or {'id': 'web-' + _f.stem, 'type': KIND_TYPE.get(_p.get('kind'), 'post'), 'path': _path, 'categories': [],
+                    'tags': [], 'topics': [], 'seo_title': '', 'seo_desc': '', 'image': '', 'excerpt': ''}
+    if not _old:
+        ITEMS.append(_rec)
+    _rec.update({k: v for k, v in {
+        'title': _p.get('title'), 'body': _p.get('html'), 'excerpt': _p.get('excerpt'), 'image': _p.get('image'),
+        'seo_title': _p.get('seoTitle'), 'seo_desc': _p.get('seoDesc'), 'date': _p.get('date'), 'modified': _p.get('modified'),
+        'market': _p.get('market'), 'source': _p.get('source'),
+    }.items() if v not in (None, '')})
 pages_written = []  # (path, lastmod, priority)
 redirects = []      # (old, new)
 
@@ -783,6 +812,8 @@ all_reads = sorted(posts + kr_guides + tw_guides, key=lambda r: r['date'], rever
 
 
 def is_korea(r):
+    if r.get('market') in ('korea', 'taiwan'):
+        return r['market'] == 'korea'
     if r['type'] == 'dhhd_kr_guide':
         return True
     if r['type'] == 'dhhd_tw_guide':
@@ -997,6 +1028,9 @@ if PREVIEW:
     write('chua-co/', layout('chua-co/', 'Trang có trong bản chính thức', 'Bản xem thử',
           '<section class="head"><div><h1>Trang này có trong bản chính thức</h1><p class="lede">Bản xem thử chỉ gồm một số trang tiêu biểu. Bản chính thức có đủ hơn 500 trang: 273 trường, 158 bài viết, 46 cẩm nang, tin tức và tuyển sinh, giữ nguyên đường link cũ.</p>'
           f'<p><a class="btn" href="{href("chua-co/", "")}">Về trang chủ</a></p></div></section>', noindex=True))
+
+for _hp in HIDDEN_POSTS:  # bài đã gỡ: chuyển về mục cẩm nang
+    redirect(_hp, 'thu-vien/')
 
 # ---------------- tìm kiếm chung: trường + cẩm nang + bài viết ----------------
 def _idx(r, kind, market, desc, extra=''):

@@ -249,7 +249,7 @@ def bul_status(b):
 
 def right_rail(path):
     open_b = [b for b in bulletins if bul_status(b)[1] == 'open'][:4] or bulletins[:4]
-    bl = ''.join(f'<a class="mini" href="{href(path, b["path"])}"><i class="av sm gr"><svg><use href="#i-cal"/></svg></i><span><b>{esc(b["bulletin"]["school_name"] or b["title"])}</b><small>{esc(b["bulletin"]["program"])} · kỳ {esc(b["bulletin"]["intake"])} · {bul_status(b)[0]}</small></span></a>' for b in open_b)
+    bl = ''.join(f'<a class="mini" href="{href(path, b["path"])}"><i class="av sm gr"><svg><use href="#i-cal"/></svg></i><span><b>{esc(b["bulletin"]["school_name"] or b["title"])}</b><small>{esc(' · '.join(x for x in [b['bulletin']['program'], ('kỳ ' + b['bulletin']['intake']) if b['bulletin']['intake'] else '', bul_status(b)[0]] if x))}</small></span></a>' for b in open_b)
     return f"""<aside class="rail-r">
 <section class="box"><h3>Liên hệ tư vấn</h3>
 <a class="mini" href="tel:{PHONE_TEL}"><i class="av sm bl"><svg><use href="#i-phone"/></svg></i><span><b>{PHONE}</b><small>Gọi trực tiếp</small></span></a>
@@ -380,6 +380,9 @@ for s in schools:
     sc = s['school']
     s['mixed'] = sc['market'] == 'korea' and ('Study in Taiwan' in s['body'] or 'Đài Loan' in s['body'])
     s['name'] = sc['vi_name'] or s['title']
+    _dup = re.match(r'^(.{8,}?)\s*\1$', s['name'])  # tên bị lặp đôi trong dữ liệu cũ
+    if _dup:
+        s['name'] = _dup.group(1).strip()
 issues = [s for s in schools if s['mixed']]
 
 
@@ -462,12 +465,20 @@ def topic_icon(title):
     return 'pin'
 
 
+def tags_html(*tags):
+    return '<p class="tags">' + ''.join(f'<span class="{c}">{esc(t)}</span>' for t, c in tags if t) + '</p>'
+
+
 def card(frm, r, label=''):
     pic = f'<img src="{esc(img_url(r["image"]))}" alt="" loading="lazy">' if r.get('image') and not PREVIEW else ''
-    art = pic or f'<svg aria-hidden="true"><use href="#i-{topic_icon(r["title"])}"/></svg>'
-    meta = ' · '.join(x for x in [label, vn_date(r['modified'])] if x)
-    return (f'<article class="item"><a href="{href(frm, r["path"])}"><div class="ithumb{" has" if pic else ""}" style="{grad(r["path"])}">{art}</div>'
-            f'<div class="itext"><small>{esc(meta)}</small><h3>{esc(r["title"])}</h3><p>{esc(clip(item_desc(r), 120))}</p></div></a></article>')
+    country = 'Hàn Quốc' if r['type'] == 'dhhd_kr_guide' else 'Đài Loan' if r['type'] == 'dhhd_tw_guide' else ''
+    kind = {'dhhd_kr_guide': 'cẩm nang', 'dhhd_tw_guide': 'cẩm nang', 'dhhd_news': 'tin tức', 'dhhd_admission': 'tuyển sinh'}.get(r['type'], 'bài viết')
+    t = tags_html((kind, 'k'), (label if label and label != country else '', ''), (country, 'kr' if country == 'Hàn Quốc' else 'tw'))
+    return (f'<article class="item"><a href="{href(frm, r["path"])}">'
+            f'<div class="imeta"><i class="pav-sm">{mark(frm)}</i><b>Du Học Hải Dương</b><span>{vn_date(r["modified"])}</span></div>'
+            f'<div class="ibody{" haspic" if pic else ""}"><div class="itext"><h3>{esc(r["title"])}</h3>{t}<p>{esc(clip(item_desc(r), 170))}</p></div>'
+            f'{f"<div class=ipic>{pic}</div>" if pic else ""}</div>'
+            f'<div class="ifoot"><span>Đọc bài</span><span>Hỏi tư vấn miễn phí</span></div></a></article>')
 
 
 # Tên thành phố tiếng Anh / chữ Hán -> tiếng Việt, để gõ "Đài Bắc", "Seoul"... đều tìm ra
@@ -484,13 +495,16 @@ CITY_ALIAS = {'Taipei': 'đài bắc', '臺北': 'đài bắc', '台北': 'đài
 
 def school_card(frm, s):
     sc = s['school']
-    progs = ', '.join(PROGRAMS.get(p, '') for p in sc['programs'] if PROGRAMS.get(p))
-    sub = ' · '.join(x for x in [MARKET.get(sc['market'], ''), sc['city'], progs] if x)
+    progs = [PROGRAMS[p] for p in sc['programs'] if PROGRAMS.get(p)]
     q = (s["name"] + " " + ("" if s["mixed"] else sc["english_name"]) + " " + sc["local_name"] + " " + sc["city"])
     q = (q + " " + " ".join(v for k, v in CITY_ALIAS.items() if k.lower() in q.lower())).lower()
+    mk = 'kr' if sc['market'] == 'korea' else 'tw'
+    sub = sc['local_name'] if sc['local_name'] and sc['local_name'] != s['name'] else ('' if s['mixed'] else sc['english_name'])
+    intro = clip(sc['intro'], 150) if sc['intro'] else ''
+    t = tags_html((MARKET.get(sc['market'], ''), mk), (sc['city'], ''), *[(x, 'p') for x in progs[:3]])
     return (f'<a class="sch" href="{href(frm, s["path"])}" data-m="{sc["market"]}" data-q="{esc(q)}">'
-            f'<i class="av {"kr" if sc["market"] == "korea" else "tw"}"><svg><use href="#i-school"/></svg></i>'
-            f'<span><b>{esc(s["name"])}</b><small>{esc(sub)}</small></span><em aria-hidden="true">›</em></a>')
+            f'<div class="shead"><i class="av {mk}"><svg><use href="#i-school"/></svg></i><span><b>{esc(s["name"])}</b>{f"<small>{esc(sub)}</small>" if sub else ""}</span><em aria-hidden="true">›</em></div>'
+            f'{t}{f"<p class=sintro>{esc(intro)}</p>" if intro else ""}</a>')
 
 
 def cover(frm, title, sub, tone, buttons, stats='', tabs='', avatar=None, banners=()):
